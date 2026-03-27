@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: lanphuong-lark-bot
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn lark_bot:app
+    envVars:
+      - key: APP_ID
+        value: cli_a94c195d80781ed3
+      - key: APP_SECRET
+        value: BrwiOS1YEkeuLGHfi8jRNexgkIPAyQKo
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: SEP_OPEN_ID
+        value: ou_843ab219214c9b6b5b4b9970ab3a0bcc

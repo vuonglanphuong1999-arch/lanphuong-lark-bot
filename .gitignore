@@ -1,0 +1,10 @@
+phuong_profile.md
+lark_bot_output.log
+webhook_payload.json
+pinggy.log
+*.pyc
+__pycache__/
+.DS_Store
+yt-dlp
+yt-dlp_macos
+*.mp4
