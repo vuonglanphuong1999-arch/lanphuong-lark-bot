@@ -228,9 +228,6 @@ if __name__ == "__main__":
     app.run(host="0.0.0.0", port=port)
 
 
-
-# Đọc hồ sơ cá nhân của Sếp Phương để nạp não cho AI
-def get_system_prompt():
     try:
         with open("phuong_profile.md", "r", encoding="utf-8") as f:
             profile = f.read()
@@ -296,70 +293,3 @@ def send_lark_message(token, chat_id, content):
     }
     resp = requests.post(url, headers=headers, json=payload)
     print("=> Cập nhật Lark:", resp.text)
-
-@app.route("/", methods=["GET"])
-def home():
-    return "Lark Bot Server is running!"
-
-@app.route("/webhook", methods=["POST"])
-def webhook():
-    data = request.json
-    try:
-        with open("webhook_payload.json", "w") as f:
-            json.dump(data, f)
-    except:
-        pass
-    print("📩 Webhook Nhận được:", json.dumps(data, indent=2))
-    
-    # 1. Lark xác thực bảo mật URL ban đầu
-    if "challenge" in data and data.get("type", "") == "url_verification":
-        return jsonify({"challenge": data["challenge"]})
-    
-    # 2. Xử lý tin nhắn đến
-    if "header" in data and "event" in data:
-        header = data["header"]
-        event = data["event"]
-        
-        if header.get("event_type") == "im.message.receive_v1":
-            msg = event.get("message", {})
-            msg_id = msg.get("message_id")
-            chat_id = msg.get("chat_id")
-            content_str = msg.get("content", "{}")
-            msg_type = msg.get("message_type")
-            
-            if msg_type != "text":
-                return jsonify({"code": 0, "msg": "Only support text"})
-                
-            try:
-                text_content = json.loads(content_str).get("text", "")
-            except Exception:
-                text_content = content_str
-            
-            print(f"👤 Ai đó nhắn cho Bot: {text_content}")
-            
-            # Nạp qua não OpenAI (Dùng Thread để không bị Timeout trên Lark API)
-            def process_and_reply():
-                try:
-                    response = client.chat.completions.create(
-                        model="gpt-4o-mini",
-                        messages=[
-                            {"role": "system", "content": get_system_prompt()},
-                            {"role": "user", "content": text_content}
-                        ]
-                    )
-                    reply_text = response.choices[0].message.content
-                    print(f"🤖 Bot P/hồi lại: {reply_text}")
-                    token = get_tenant_access_token()
-                    if token:
-                        send_lark_message(token, chat_id, reply_text)
-                except Exception as e:
-                    print("Lỗi kết nối OpenAI:", str(e))
-                    
-            t = threading.Thread(target=process_and_reply)
-            t.start()
-            
-    return jsonify({"code": 0, "msg": "success"})
-
-if __name__ == "__main__":
-    print("🚀 Khởi động Bot Cục bộ Chị Phương (Port 8080)...")
-    app.run(host="0.0.0.0", port=8080)
